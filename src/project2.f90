@@ -3,8 +3,8 @@ program accelerator_simulator
     
     real(8), parameter :: e = 1.0602176634e-19  ! physical constants
     real(8) :: mass, charge                     ! particle properties
-    real(8) :: x(2), v(2), a(2)                 ! position, velocity and acceleration
-    real(8) :: Efield(2), Bfield(2)                       ! electric and magnetic fields
+    real(8) :: x(3), v(3), a(3)                 ! position, velocity and acceleration
+    real(8) :: Efield(3), Bfield(3)             ! electric and magnetic fields
     real(8) :: dt, time                         ! simulation parameters
     integer :: steps, i
 
@@ -16,7 +16,7 @@ program accelerator_simulator
     charge = 4.806530e-19
 
     x = 0.0d0
-    v = [1.0d5, 0.0d0]
+    v = [1.0d5, 0.0d0, 0.0d0]
 
     Efield = 0.0d0
     Bfield = 0.0d0
@@ -28,7 +28,7 @@ program accelerator_simulator
 
     ! create output file
     open(20, file="output.txt", status="replace")
-    write(20,*) time, x(1), x(2)
+    write(20,*) time, x(1), x(2), x(3)
 
     ! main simulation loop
     do i = 1, steps
@@ -41,7 +41,7 @@ program accelerator_simulator
         
         time = time + dt
 
-        write(20,*) time, x(1), x(2)
+        write(20,*) time, x(1), x(2), x(3)
     end do
     
     close(20)
@@ -53,10 +53,11 @@ program accelerator_simulator
 contains
 
     function cross_product(a, b) result(c)
-        real(8), intent(in) :: a(2), b(2)
-        real(8) :: c(2)
-        c(1) = a(1)*b(2) - a(2)*b(1)
-        c(2) = a(2)*b(1) - a(1)*b(2)
+        real(8), intent(in) :: a(3), b(3)
+        real(8) :: c(3)
+        c(1) = a(2)*b(3) - a(3)*b(2)
+        c(2) = a(3)*b(1) - a(1)*b(3)
+        c(3) = a(1)*b(2) - a(2)*b(1)
     end function cross_product
 
 end program accelerator_simulator
