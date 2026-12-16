@@ -1,0 +1,20 @@
+# Initial conditions
+x = 0.0
+y = 0.0
+
+vx = 0.0
+vy = 0.0
+
+Ex = 0.0
+Ey = 0.0
+
+Bx = 0.0
+By = 0.0
+
+# Particle properties
+mass = 2.324754e-26
+charge = 4.806530e-19
+
+# Simulation parameters
+dt = 1.0e-10
+steps = 1000
