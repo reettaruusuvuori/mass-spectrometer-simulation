@@ -11,7 +11,7 @@ Ez = 0.0
 
 Bx = 0.0
 By = 0.0
-Bz = 1.0
+Bz = 0.415d0
 
 # Particle properties
 mass = 2.324754e-26

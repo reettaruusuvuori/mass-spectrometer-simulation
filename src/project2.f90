@@ -1,11 +1,13 @@
 program accelerator_simulator
     implicit none
     
+    ! Variable declarations
     real(8), parameter :: e = 1.0602176634e-19  ! physical constants
     real(8) :: mass, charge                     ! particle properties
     real(8) :: x(3), v(3), a(3)                 ! position, velocity and acceleration
     real(8) :: Efield(3), Bfield(3)             ! electric and magnetic fields
     real(8) :: dt, time                         ! simulation parameters
+    real(8) :: r                                ! radius
     integer :: steps, i
 
     ! Read initial values
@@ -19,7 +21,7 @@ program accelerator_simulator
     v = [1.0d5, 0.0d0, 0.0d0]
 
     Efield = 0.0d0
-    Bfield = 0.0d0
+    Bfield = [0.0d0, 0.0d0, 0.415d0]
 
     dt = 1.0d-10
     steps = 1000
@@ -41,6 +43,14 @@ program accelerator_simulator
         
         time = time + dt
 
+        ! Check if particle hits a wall
+        r = sqrt(x(1)**2 + x(2)**2)
+        if (r < 1.45d0 .or. r > 1.55d0) then
+            print *, "Particle reached a wall"
+            exit
+        end if
+
+    ! Save position
         write(20,*) time, x(1), x(2), x(3)
     end do
     
@@ -59,6 +69,22 @@ contains
         c(2) = a(3)*b(1) - a(1)*b(3)
         c(3) = a(1)*b(2) - a(2)*b(1)
     end function cross_product
+
+
+function in_sector(x, y, theta1, theta2) result(inside)
+    implicit none
+
+    real(8), intent(in) :: x, y, theta1, theta2
+    real(8) :: theta
+    logical :: inside
+
+    theta = atan2(y, x)
+    inside = theta >= theta1 .and. theta <= theta2
+end function in_sector
+
+
+
+
 
 end program accelerator_simulator
 
