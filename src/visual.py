@@ -7,6 +7,9 @@ charge = 4.806530e-19 # C
 B = 0.415 # T
 v_0 = 1.0e5 # m/s
 
+# calculate radius
+R = mass*v_0 / (abs(charge)*B)
+
 # Read data from fortran
 data = np.loadtxt("output.txt")
 
@@ -22,14 +25,17 @@ plt.figure(figsize=(8, 8))
 plt.plot(x, y, label="Trajectory", color = "blue", linewidth=2)
 
 # Starting and ending points
-#plt.scatter(x[0], y[0], color="green", label="Start", zorder=3)
-#plt.scatter(x[-1], y[-1], color="red", label="End", zorder=3)
+plt.scatter(x[0], y[0], color="green", label="Start", zorder=3)
+plt.scatter(x[-1], y[-1], color="red", label="End", zorder=3)
 
 # Reference circles for magnet
 theta = np.linspace(0, 2*np.pi, 500)
 
-R = 1.5
+#R = 1.5
+theta = np.linspace(0, 2*np.pi, 500)
 d = 0.1
+
+print("radius", R)
 
 plt.plot(R*np.cos(theta), R*np.sin(theta), label="Magnet center radius")
 plt.plot((R+d/2)*np.cos(theta), (R+d/2)*np.sin(theta), label="Outer wall", color = "green")
