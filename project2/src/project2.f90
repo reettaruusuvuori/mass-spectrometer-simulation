@@ -2,7 +2,7 @@ program accelerator_simulator
     implicit none
     
     ! physical constants
-    real(8), parameter :: e_charge = 1.0602176634d-19
+    real(8), parameter :: e_charge = 1.602176634d-19
     real(8), parameter :: atomic_mass = 1.660539068d-27
 
     !  input variables ------------------------------
@@ -15,6 +15,9 @@ program accelerator_simulator
     real(8) :: Bz
     real(8) :: dt
     integer :: steps
+
+    integer :: ios
+    character(256) :: error_message
 
     logical :: calculate_velocity
 
@@ -36,17 +39,57 @@ program accelerator_simulator
     real(8) :: theoretical_radius
     integer :: i
     
-    ! Read input file 
+    ! Open input file 
     namelist /settings/ mass_number, charge_number, kinetic_energy_MeV, x0, y0, vx0, vy0, Ex, Ey, Bz, dt, steps, calculate_velocity
+
+    ! Initialize variables
+    mass_number = 0.0d0
+    charge_number = 0.0d0
+    kinetic_energy_MeV = 0.0d0
+
+    x0 = 0.0d0
+    y0 = 0.0d0
+
+    vx0 = 0.0d0
+    vy0 = 0.0d0
+
+    Ex = 0.0d0
+    Ey = 0.0d0
+    Bz = 0.0d0
+
+    dt = 0.0d0
+    steps = 0
+
+    calculate_velocity = .false.
+
+    open(10, file="input.txt", status="old", action="read", iostat=ios, iomsg=error_message)
+        if (ios /= 0) then
+            print *, "Error opening input file:", trim(error_message)
+            stop 1
+        end if
     
-    open(10, file="input.txt", status="old", action="read")
-    read(10, nml=settings, iostat=i)
+    print *, "Input file opened successfully"
+
+    ! Read input
+    read(10, nml=settings, iostat=ios, iomsg=error_message)
+    !print *, "Read status:", ios
+    if (ios /= 0) then
+        print *, "Error reading input file:", trim(error_message)
+        close(10)
+        stop 1
+    end if
+    !print *,"iostat =", i
     close(10)
 
     ! Convert values to SI
     mass = mass_number * atomic_mass
     charge = charge_number * e_charge
     kinetic_energy = kinetic_energy_MeV * 1.0d6 * e_charge
+
+    print *, "m =", mass
+    print *, "A =", mass_number
+    print *, "M =", atomic_mass
+    print *, "E_k =", kinetic_energy_MeV
 
     ! Calculate initial velocity
     if (calculate_velocity) then
@@ -113,8 +156,8 @@ program accelerator_simulator
         a(2) = charge / mass * (E(2) - v(1)*B)
 
         ! update velocity, position and time
-        v = v + a*dt
         x = x + v*dt
+        v = v + a*dt
         time = time + dt
 
         ! save position
@@ -134,6 +177,13 @@ program accelerator_simulator
         !    print *, "Particle reached a wall"
         !    exit
         !end if
+
+        !logical function inside_magnet(x, y)
+        !if (.not. inside_magnet(x(1), x(2))) then
+            !print*, "Particle left the magnet"
+            !exit
+        !end if
+
 
 contains
 
