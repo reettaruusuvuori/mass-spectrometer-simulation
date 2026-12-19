@@ -1,5 +1,6 @@
-program accelerator_simulator
+﻿program accelerator_simulator
     implicit none
+
     
     ! physical constants
     real(8), parameter :: e_charge = 1.602176634d-19
@@ -17,7 +18,9 @@ program accelerator_simulator
     integer :: steps
 
     integer :: ios
+    integer :: file_size
     character(256) :: error_message
+    character(256) :: test_line
 
     logical :: calculate_velocity
 
@@ -39,47 +42,65 @@ program accelerator_simulator
     real(8) :: theoretical_radius
     integer :: i
     
+    namelist /settings/ mass_number, charge_number, x0, y0, kinetic_energy_MeV, vx0, vy0, Ex, Ey, Bz, dt, steps, calculate_velocity
     ! Open input file 
-    namelist /settings/ mass_number, charge_number, kinetic_energy_MeV, x0, y0, vx0, vy0, Ex, Ey, Bz, dt, steps, calculate_velocity
-
-    ! Initialize variables
-    mass_number = 0.0d0
-    charge_number = 0.0d0
-    kinetic_energy_MeV = 0.0d0
-
-    x0 = 0.0d0
-    y0 = 0.0d0
-
-    vx0 = 0.0d0
-    vy0 = 0.0d0
-
-    Ex = 0.0d0
-    Ey = 0.0d0
-    Bz = 0.0d0
-
-    dt = 0.0d0
-    steps = 0
-
-    calculate_velocity = .false.
-
-    open(10, file="input.txt", status="old", action="read", iostat=ios, iomsg=error_message)
-        if (ios /= 0) then
-            print *, "Error opening input file:", trim(error_message)
-            stop 1
-        end if
     
-    print *, "Input file opened successfully"
+    mass_number = 14.0d0
+    charge_number = 3.0d0
+    kinetic_energy_MeV = 12.0d0
+    x0 = 0.0d0; y0 = 0.0d0
+    vx0 = 0.0d0; vy0 = 0.0d0
+    Ex = 0.0d0; Ey = 0.0d0
+    Bz = 0.0d0
+    dt = 1.0d-10
+    steps = 1000
+    calculate_velocity = .true.
 
-    ! Read input
-    read(10, nml=settings, iostat=ios, iomsg=error_message)
-    !print *, "Read status:", ios
+    open(10, file="../run/input.txt", status="old", &
+        action="read", form="formatted", &
+        iostat=ios, iomsg=error_message)
+
     if (ios /= 0) then
-        print *, "Error reading input file:", trim(error_message)
-        close(10)
+        print *, "Error opening input file:", trim(error_message)
         stop 1
     end if
-    !print *,"iostat =", i
-    close(10)
+
+    inquire(unit=10, size=file_size)
+    print *, "Input file size:", file_size
+    print *, "Input file opened successfully"
+
+    ! Print the actual file contents
+    !rewind(10)
+
+    !do
+        !read(10, '(A)', iostat=ios) test_line
+        read(10, nml=settings, iostat=ios, iomsg=error_message)
+
+        if (ios /= 0) then
+            print *, "Error reading namelist:", trim(error_message)
+            close(10)
+            stop 1
+        end if
+        close(10)
+        print *, trim(test_line)
+    !end do
+
+    ! Return to the beginning before NAMELIST read
+    !rewind(10)
+
+    !print *, "Starting NAMELIST read..."
+
+    !read(10, nml=settings, iostat=ios, iomsg=error_message)
+
+    !if (ios /= 0) then
+    !    print *, "Error reading namelist:", trim(error_message)
+    !    print *, "IOSTAT =", ios
+    !    close(10)
+    !    stop 1
+    !end if
+
+    print *, "Namelist parameters read successfully"
+    !close(10)
 
     ! Convert values to SI
     mass = mass_number * atomic_mass
@@ -143,7 +164,12 @@ program accelerator_simulator
     print *, "r =", theoretical_radius
 
     ! create output file
-    open(20, file="output.txt", status="replace")
+    open(20, file="../run/output.txt", status="replace", action="write", iostat=ios, iomsg=error_message)
+    if (ios /= 0) then
+        print *, "Error creating output file:", trim(error_message)
+        stop 1
+    end if
+
     write(20, *) "time(s) x(m) y(m)"
 
     ! save initial position
