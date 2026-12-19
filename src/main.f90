@@ -23,6 +23,11 @@
     real(8) :: B_used
     logical :: inside_magnet
 
+    real(8) :: filter_radius
+    real(8) :: filter_inner_wall, filter_outer_wall
+    real(8) :: E_magnitude
+    real(8) :: theta
+    real(8) :: entry_angle, exit_angle
 
     ! particle variables
     real(8) :: mass, charge
@@ -109,15 +114,11 @@
     !print *, "r =", theoretical_radius
 
     ! create output file
-    open(20, file="output.txt", status="replace")
+    open(20, file="magnet_high.txt", status="replace")
     !write(20, *) "time(s) x(m) y(m)"
 
     ! save initial position
     write(20, *) time, x(1), x(2)
-
-    print *, "inner wall", inner_wall
-    print *, "outer wall", outer_wall
-    print *, "B", Bz
 
     has_entered_magnet = .false.
     ! main simulation loop ------------------------------
@@ -162,6 +163,11 @@
 
         if (radius > outer_wall) then
             print *, "Particle hit magnet's outer wall"
+            exit
+        end if
+
+        if (radius < inner_wall) then
+            print *, "Particle hit magnet's inner wall"
             exit
         end if
         ! check if particle reached the exit

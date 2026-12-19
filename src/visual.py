@@ -1,123 +1,31 @@
 import numpy as np
 import matplotlib.pyplot as plt
 
-# Parameters
+files = [
+    ("magnet_low.txt", "B too low", "#0000ff"),
+    ("magnet_correct.txt", "Correct B", "#00FF00"),
+    ("magnet_high.txt", "B too high", "#FF0000")
+]
 
-mass = 2.324754e-26       # kg
-charge = 4.806530e-19     # C
-B = 0.415                 # T
+fig, ax = plt.subplots(figsize=(8, 8))
 
-# Magnet geometry from assignment
-R = 1.5                   # Centre radius (m)
-d = 0.1                   # Magnet width (m)
+for filename, label, color in files:
+    data = np.loadtxt(filename, comments="#")
+    x = data[:, 1]
+    y = data[:, 2]
 
-inner_wall = R - d/2      # 1.45 m
-outer_wall = R + d/2      # 1.55 m
+    ax.plot(x, y, label=label, color=color, linewidth=1.5)
 
+# Draw the magnet walls
+theta = np.linspace(0, np.pi / 2, 200)
 
-# Read Fortran output
+for r in [1.45, 1.55]:
+    ax.plot(r*np.cos(theta), r*np.sin(theta), "k--")
 
-data = np.loadtxt("output.txt", ndmin=2)
-
-time = data[:, 0]
-x = data[:, 1]
-y = data[:, 2]
-
-# Calculate particle velocity from trajectory
-if len(data) > 1:
-    dt = np.diff(time)
-    vx = np.diff(x) / dt
-    vy = np.diff(y) / dt
-
-    speed = np.sqrt(vx**2 + vy**2)
-    mean_speed = np.mean(speed)
-
-    # Theoretical cyclotron radius
-    theoretical_radius = (
-        mass * mean_speed / (abs(charge) * abs(B))
-    )
-else:
-    theoretical_radius = 0.0
-
-
-
-# Create figure
-
-fig, ax = plt.subplots(figsize=(10, 10))
-
-theta = np.linspace(0, np.pi/2, 500)
-
-
-# Inner wall
-ax.plot(
-    inner_wall * np.cos(theta),
-    inner_wall * np.sin(theta),
-    color="orange",
-    linewidth=2,
-    label="Inner wall"
-)
-
-# Outer wall
-ax.plot(
-    outer_wall * np.cos(theta),
-    outer_wall * np.sin(theta),
-    color="green",
-    linewidth=2,
-    label="Outer wall"
-)
-
-# Magnet centre radius
-ax.plot(
-    R * np.cos(theta),
-    R * np.sin(theta),
-    color="black",
-    linestyle="--",
-    linewidth=1.5,
-    label="Magnet centre radius"
-)
-
-
-# Particle trajectory
-
-ax.plot(
-    x, y,
-    color="blue",
-    linewidth=2,
-    label="Particle trajectory"
-)
-
-# Starting point
-ax.scatter(
-    x[0], y[0],
-    color="green",
-    s=70,
-    zorder=5,
-    label="Start"
-)
-
-# Ending point
-ax.scatter(
-    x[-1], y[-1],
-    color="red",
-    s=70,
-    zorder=5,
-    label="End"
-)
-
-
-# Plot settings
-
-ax.set_xlabel("x [m]")
-ax.set_ylabel("y [m]")
-
-ax.set_title("Accelerator Mass Spectrometer - Particle Trajectory")
-
-ax.set_xlim(-0.1, 1.7)
-ax.set_ylim(-0.1, 1.7)
-
-ax.set_aspect("equal", adjustable="box")
+ax.set_xlabel("x (m)")
+ax.set_ylabel("y (m)")
+ax.set_title("Magnetic field test")
+ax.set_aspect("equal")
 ax.grid(True)
-ax.legend(loc="best")
-
-plt.tight_layout()
+ax.legend()
 plt.show()
