@@ -11,8 +11,8 @@ program accelerator_simulator
     real(8) :: kinetic_energy_MeV
     real(8) :: x0, y0
     real(8) :: vx0, vy0
-    real(8) :: Ex, Ey, Ez
-    real(8) :: Bx, By, Bz
+    real(8) :: Ex, Ey
+    real(8) :: Bz
     real(8) :: dt
     integer :: steps
 
@@ -38,8 +38,9 @@ program accelerator_simulator
     
     ! Read input file 
     namelist /settings/ mass_number, charge_number, kinetic_energy_MeV, x0, y0, vx0, vy0, Ex, Ey, Bz, dt, steps, calculate_velocity
+    
     open(10, file="input.txt", status="old", action="read")
-    read(10, nml=settings)
+    read(10, nml=settings, iostat=i)
     close(10)
 
     ! Convert values to SI
@@ -109,7 +110,7 @@ program accelerator_simulator
     do i = 1, steps
         ! calculate Lorentz force
         a(1) = charge / mass * (E(1) + v(2)*B)
-        a(2) = charge / mass * (E(2) + v(1)*B)
+        a(2) = charge / mass * (E(2) - v(1)*B)
 
         ! update velocity, position and time
         v = v + a*dt
