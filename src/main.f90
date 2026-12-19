@@ -115,6 +115,9 @@
     ! save initial position
     write(20, *) time, x(1), x(2)
 
+    print *, "inner wall", inner_wall
+    print *, "outer wall", outer_wall
+    print *, "B", Bz
 
     has_entered_magnet = .false.
     ! main simulation loop ------------------------------
@@ -131,6 +134,13 @@
         if (inside_magnet) then
             B_used = B
             has_entered_magnet = .true.
+        else
+            B_used = 0.0d0
+        end if
+
+        if (inside_magnet .and. B_used /= 0.0d0) then
+            if (mod(i, 100) == 0) then
+            end if
         end if
 
         ! calculate Lorentz force
@@ -138,11 +148,12 @@
         a(2) = charge / mass * (E(2) - v(1)*B_used)
 
         ! Euler integration
-        x = x + v*dt
+        previous_y = x(2)
         v = v + a*dt
+        x = x + v*dt
         time = time + dt
 
-        previous_y = x(2)
+
         ! save position
         write(20, *) time, x(1), x(2)
 

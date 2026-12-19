@@ -1,48 +1,123 @@
 import numpy as np
 import matplotlib.pyplot as plt
 
-mass = 2.324754e-26 # kg
-charge = 4.806530e-19 # C
-B = 0.415 # T
-v_0 = 1.0e5 # m/s
+# Parameters
 
-# calculate radius
-R = mass*v_0 / (abs(charge)*B)
+mass = 2.324754e-26       # kg
+charge = 4.806530e-19     # C
+B = 0.415                 # T
 
-# Read data from fortran
-data = np.loadtxt("output.txt")
+# Magnet geometry from assignment
+R = 1.5                   # Centre radius (m)
+d = 0.1                   # Magnet width (m)
 
-# Extract columns
+inner_wall = R - d/2      # 1.45 m
+outer_wall = R + d/2      # 1.55 m
+
+
+# Read Fortran output
+
+data = np.loadtxt("output.txt", ndmin=2)
+
 time = data[:, 0]
 x = data[:, 1]
 y = data[:, 2]
 
+# Calculate particle velocity from trajectory
+if len(data) > 1:
+    dt = np.diff(time)
+    vx = np.diff(x) / dt
+    vy = np.diff(y) / dt
+
+    speed = np.sqrt(vx**2 + vy**2)
+    mean_speed = np.mean(speed)
+
+    # Theoretical cyclotron radius
+    theoretical_radius = (
+        mass * mean_speed / (abs(charge) * abs(B))
+    )
+else:
+    theoretical_radius = 0.0
+
+
+
 # Create figure
-plt.figure(figsize=(8, 8))
 
-# Plot trajectory
-plt.plot(x, y, label="Trajectory", color = "blue", linewidth=2)
+fig, ax = plt.subplots(figsize=(10, 10))
 
-# Starting and ending points
-plt.scatter(x[0], y[0], color="green", label="Start", zorder=3)
-plt.scatter(x[-1], y[-1], color="red", label="End", zorder=3)
+theta = np.linspace(0, np.pi/2, 500)
 
-# Reference circles for magnet
-theta = np.linspace(0, 2*np.pi, 500)
 
-#R = 1.5
-theta = np.linspace(0, 2*np.pi, 500)
-d = 0.1
+# Inner wall
+ax.plot(
+    inner_wall * np.cos(theta),
+    inner_wall * np.sin(theta),
+    color="orange",
+    linewidth=2,
+    label="Inner wall"
+)
 
-print("radius", R)
+# Outer wall
+ax.plot(
+    outer_wall * np.cos(theta),
+    outer_wall * np.sin(theta),
+    color="green",
+    linewidth=2,
+    label="Outer wall"
+)
 
-plt.plot(R*np.cos(theta), R*np.sin(theta), label="Magnet center radius")
-plt.plot((R+d/2)*np.cos(theta), (R+d/2)*np.sin(theta), label="Outer wall", color = "green")
-plt.plot((R-d/2)*np.cos(theta), (R-d/2)*np.sin(theta), label="Inner wall", color = "yellow")
+# Magnet centre radius
+ax.plot(
+    R * np.cos(theta),
+    R * np.sin(theta),
+    color="black",
+    linestyle="--",
+    linewidth=1.5,
+    label="Magnet centre radius"
+)
 
-plt.axis("equal")
-plt.grid(True)
-plt.legend()
+
+# Particle trajectory
+
+ax.plot(
+    x, y,
+    color="blue",
+    linewidth=2,
+    label="Particle trajectory"
+)
+
+# Starting point
+ax.scatter(
+    x[0], y[0],
+    color="green",
+    s=70,
+    zorder=5,
+    label="Start"
+)
+
+# Ending point
+ax.scatter(
+    x[-1], y[-1],
+    color="red",
+    s=70,
+    zorder=5,
+    label="End"
+)
+
+
+# Plot settings
+
+ax.set_xlabel("x [m]")
+ax.set_ylabel("y [m]")
+
+ax.set_title("Accelerator Mass Spectrometer - Particle Trajectory")
+
+ax.set_xlim(-0.1, 1.7)
+ax.set_ylim(-0.1, 1.7)
+
+ax.set_aspect("equal", adjustable="box")
+ax.grid(True)
+ax.legend(loc="best")
 
 plt.tight_layout()
 plt.show()
