@@ -2,8 +2,9 @@
     implicit none
     
     ! physical constants
-    real(8), parameter :: e_charge = 1.0602176634d-19
+    real(8), parameter :: e_charge = 1.602176634d-19
     real(8), parameter :: atomic_mass = 1.660539068d-27
+
 
     !  input variables ------------------------------
     real(8) :: mass_number
@@ -15,14 +16,20 @@
     real(8) :: Bz
     real(8) :: dt
     integer :: steps
-
     logical :: calculate_velocity
+
+    real(8) :: radius
+    real(8) :: inner_wall, outer_wall
+    real(8) :: B_used
+    logical :: inside_magnet
 
 
     ! particle variables
     real(8) :: mass, charge
     real(8) :: kinetic_energy
     real(8) :: v_initial
+    real(8) :: previous_y
+    logical :: has_entered_magnet
 
     ! position, velocity and acceleration
     real(8) :: x(2), v(2), a(2)
@@ -68,6 +75,8 @@
     E = [Ex, Ey]
     B = Bz
     time = 0.0d0
+    inner_wall = 1.45d0
+    outer_wall = 1.55d0
 
     ! check input
     if (mass <= 0.0d0) then
@@ -87,38 +96,68 @@
     end if
 
     ! print used parameters (to check)
-    print *, "A =", mass_number
-    print *, "m = ", mass
-    print *, "z =", charge_number
-    print *, "Q =", charge
-    print *, "E_k MeV =", kinetic_energy_MeV
-    print *, "v =", v
-    print *, "E =", E
-    print *, "B =", B
-    print *, "dt =", dt 
-    print *, "steps =", steps
-    print *, "r =", theoretical_radius
+    !print *, "A =", mass_number
+    !print *, "m = ", mass
+    !print *, "z =", charge_number
+    !print *, "Q =", charge
+    !print *, "E_k MeV =", kinetic_energy_MeV
+    !print *, "v =", v
+    !print *, "E =", E
+    !print *, "B =", B
+    !print *, "dt =", dt 
+    !print *, "steps =", steps
+    !print *, "r =", theoretical_radius
 
     ! create output file
     open(20, file="output.txt", status="replace")
-    write(20, *) "time(s) x(m) y(m)"
+    !write(20, *) "time(s) x(m) y(m)"
 
     ! save initial position
     write(20, *) time, x(1), x(2)
 
+
+    has_entered_magnet = .false.
     ! main simulation loop ------------------------------
     do i = 1, steps
-        ! calculate Lorentz force
-        a(1) = charge / mass * (E(1) + v(2)*B)
-        a(2) = charge / mass * (E(2) - v(1)*B)
+        ! distance from the centre of curvature
+        radius = sqrt(x(1)**2 + x(2)**2)
 
-        ! update velocity, position and time
-        v = v + a*dt
+        ! check is the particle inside the magnet
+        inside_magnet = ((x(1) >= 0.0d0 .and. x(2) >= 0.0d0 .and. radius >= inner_wall .and. radius <= outer_wall))
+
+        ! magnetic field is zero outside the magnet
+        B_used = 0.0d0
+
+        if (inside_magnet) then
+            B_used = B
+            has_entered_magnet = .true.
+        end if
+
+        ! calculate Lorentz force
+        a(1) = charge / mass * (E(1) + v(2)*B_used)
+        a(2) = charge / mass * (E(2) - v(1)*B_used)
+
+        ! Euler integration
         x = x + v*dt
+        v = v + a*dt
         time = time + dt
 
+        previous_y = x(2)
         ! save position
         write(20, *) time, x(1), x(2)
+
+        ! check outer magnet wall
+        radius = sqrt(x(1)**2 + x(2)**2)
+
+        if (radius > outer_wall) then
+            print *, "Particle hit magnet's outer wall"
+            exit
+        end if
+        ! check if particle reached the exit
+        if (has_entered_magnet .and. previous_y > 0.0d0 .and. x(2) <= 0.0d0 .and. x(1) > 0.0d0) then
+            print *, "Particle reached magnet's exit"
+            exit
+        end if
     end do
     close(20)
 
@@ -128,34 +167,8 @@
     print *, "Final position: ", x
     print *, "Final velocity: ", v
 
-        ! Check if particle hits a wall  ------------------------------
-        !r = sqrt(x(1)**2 + x(2)**2)
-        !if (r < 1.45d0 .or. r > 1.55d0) then
-        !    print *, "Particle reached a wall"
-        !    exit
-        !end if
 
 contains
-
-    !function cross_product(a, b) result(c)
-        !real(8), intent(in) :: a(3), b(3)
-        !real(8) :: c(3)
-        !c(1) = a(2)*b(3) - a(3)*b(2)
-        !c(2) = a(3)*b(1) - a(1)*b(3)
-        !c(3) = a(1)*b(2) - a(2)*b(1)
-    !end function cross_product
-
-
-!function in_sector(x, y, theta1, theta2) result(inside)
-    !implicit none
-
-    !real(8), intent(in) :: x, y, theta1, theta2
-    !real(8) :: theta
-    !logical :: inside
-
-    !theta = atan2(y, x)
-    !inside = theta >= theta1 .and. theta <= theta2
-!end function in_sector
 
 end program accelerator_simulator
 
