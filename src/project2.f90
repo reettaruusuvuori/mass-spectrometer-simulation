@@ -1,7 +1,7 @@
 ﻿program accelerator_simulator
     implicit none
 
-    #am i in the branch????
+    !am i in the branch????
     
     ! physical constants
     real(8), parameter :: e_charge = 1.602176634d-19
@@ -18,13 +18,7 @@
     real(8) :: dt
     integer :: steps
 
-    integer :: ios
-    integer :: file_size
-    character(256) :: error_message
-    character(256) :: test_line
-
     logical :: calculate_velocity
-
 
     ! particle variables
     real(8) :: mass, charge
@@ -57,51 +51,13 @@
     steps = 1000
     calculate_velocity = .true.
 
-    open(10, file="../run/input.txt", status="old", &
-        action="read", form="formatted", &
-        iostat=ios, iomsg=error_message)
-
-    if (ios /= 0) then
-        print *, "Error opening input file:", trim(error_message)
-        stop 1
-    end if
-
-    inquire(unit=10, size=file_size)
-    print *, "Input file size:", file_size
-    print *, "Input file opened successfully"
-
-    ! Print the actual file contents
-    !rewind(10)
-
-    !do
-        !read(10, '(A)', iostat=ios) test_line
-        read(10, nml=settings, iostat=ios, iomsg=error_message)
-
-        if (ios /= 0) then
-            print *, "Error reading namelist:", trim(error_message)
-            close(10)
-            stop 1
-        end if
-        close(10)
-        print *, trim(test_line)
-    !end do
-
-    ! Return to the beginning before NAMELIST read
-    !rewind(10)
-
-    !print *, "Starting NAMELIST read..."
-
-    !read(10, nml=settings, iostat=ios, iomsg=error_message)
-
-    !if (ios /= 0) then
-    !    print *, "Error reading namelist:", trim(error_message)
-    !    print *, "IOSTAT =", ios
-    !    close(10)
-    !    stop 1
-    !end if
+    open(10, file="input.txt", status="old", action="read", form="formatted")
+    
+    read(10, nml=settings)
 
     print *, "Namelist parameters read successfully"
-    !close(10)
+
+    close(10)
 
     ! Convert values to SI
     mass = mass_number * atomic_mass
@@ -165,11 +121,7 @@
     print *, "r =", theoretical_radius
 
     ! create output file
-    open(20, file="../run/output.txt", status="replace", action="write", iostat=ios, iomsg=error_message)
-    if (ios /= 0) then
-        print *, "Error creating output file:", trim(error_message)
-        stop 1
-    end if
+    open(20, file="output.txt", status="replace", action="write")
 
     write(20, *) "time(s) x(m) y(m)"
 

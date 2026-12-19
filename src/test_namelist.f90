@@ -8,25 +8,12 @@ program test_namelist
     real(8) :: x0, y0, vx0, vy0
     real(8) :: Ex, Ey, Bz, dt
 
-    integer :: steps, ios
-    character(len=256) :: message
 
-    namelist /settings/ mass_number, charge_number, &
-    kinetic_energy_MeV, x0, y0, vx0, vy0, &
-    Ex, Ey, Bz, dt, steps, calculate_velocity
+    namelist /settings/ mass_number, charge_number, kinetic_energy_MeV, x0, y0, vx0, vy0, Ex, Ey, Bz, dt, steps, calculate_velocity
 
-    message = ""
 
-    open(unit=10, file="../run/input.txt", &
-        status="old", action="read", &
-        iostat=ios, iomsg=message)
+    open(unit=10, file="input.txt", status="old", action="read")
 
-    if (ios /= 0) then
-        print *, "Open error:", trim(message)
-        stop
-    end if
-
-    rewind(10)
 
     read(unit=10, nml=settings, iostat=ios, iomsg=message)
 
