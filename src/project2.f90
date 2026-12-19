@@ -1,10 +1,8 @@
 ﻿program accelerator_simulator
     implicit none
-
-    !am i in the branch????
     
     ! physical constants
-    real(8), parameter :: e_charge = 1.602176634d-19
+    real(8), parameter :: e_charge = 1.0602176634d-19
     real(8), parameter :: atomic_mass = 1.660539068d-27
 
     !  input variables ------------------------------
@@ -19,6 +17,7 @@
     integer :: steps
 
     logical :: calculate_velocity
+
 
     ! particle variables
     real(8) :: mass, charge
@@ -37,37 +36,17 @@
     real(8) :: theoretical_radius
     integer :: i
     
-    namelist /settings/ mass_number, charge_number, x0, y0, kinetic_energy_MeV, vx0, vy0, Ex, Ey, Bz, dt, steps, calculate_velocity
-    ! Open input file 
+    ! Read input file 
+    namelist /settings/ mass_number, charge_number, kinetic_energy_MeV, x0, y0, vx0, vy0, Ex, Ey, Bz, dt, steps, calculate_velocity
     
-    mass_number = 14.0d0
-    charge_number = 3.0d0
-    kinetic_energy_MeV = 12.0d0
-    x0 = 0.0d0; y0 = 0.0d0
-    vx0 = 0.0d0; vy0 = 0.0d0
-    Ex = 0.0d0; Ey = 0.0d0
-    Bz = 0.0d0
-    dt = 1.0d-10
-    steps = 1000
-    calculate_velocity = .true.
-
-    open(10, file="input.txt", status="old", action="read", form="formatted")
-    
-    read(10, nml=settings)
-
-    print *, "Namelist parameters read successfully"
-
+    open(10, file="input.txt", status="old", action="read")
+    read(10, nml=settings, iostat=i)
     close(10)
 
     ! Convert values to SI
     mass = mass_number * atomic_mass
     charge = charge_number * e_charge
     kinetic_energy = kinetic_energy_MeV * 1.0d6 * e_charge
-
-    print *, "m =", mass
-    print *, "A =", mass_number
-    print *, "M =", atomic_mass
-    print *, "E_k =", kinetic_energy_MeV
 
     ! Calculate initial velocity
     if (calculate_velocity) then
@@ -121,8 +100,7 @@
     print *, "r =", theoretical_radius
 
     ! create output file
-    open(20, file="output.txt", status="replace", action="write")
-
+    open(20, file="output.txt", status="replace")
     write(20, *) "time(s) x(m) y(m)"
 
     ! save initial position
@@ -135,8 +113,8 @@
         a(2) = charge / mass * (E(2) - v(1)*B)
 
         ! update velocity, position and time
-        x = x + v*dt
         v = v + a*dt
+        x = x + v*dt
         time = time + dt
 
         ! save position
@@ -156,13 +134,6 @@
         !    print *, "Particle reached a wall"
         !    exit
         !end if
-
-        !logical function inside_magnet(x, y)
-        !if (.not. inside_magnet(x(1), x(2))) then
-            !print*, "Particle left the magnet"
-            !exit
-        !end if
-
 
 contains
 
