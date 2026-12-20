@@ -72,6 +72,11 @@
         vx0 = v_initial
         vy0 = 0.0d0
 
+        filter_radius = 1.2d0
+        E_magnitude = mass * v_initial**2 / (abs(charge)* filter_radius)
+        E_magnitude = 1.2d0 * E_magnitude
+        print *, "Required filter E =", E_magnitude, "V/m"
+
     end if
 
     ! initial conditions
@@ -82,6 +87,20 @@
     time = 0.0d0
     inner_wall = 1.45d0
     outer_wall = 1.55d0
+
+    filter_inner_wall = 1.19d0
+    filter_outer_wall = 1.21d0
+
+    entry_angle = 150.0d0 * acos(-1.0d0) / 180.0d0
+    exit_angle = 120.0d0 * acos(-1.0d0) / 180d0
+
+    ! initial position
+    x(1) = filter_radius * cos(entry_angle)
+    x(2) = filter_radius * sin(entry_angle)
+
+    ! initial velocity
+    v(1) = v_initial * sin(entry_angle)
+    v(2) = -v_initial * cos(entry_angle)
 
     ! check input
     if (mass <= 0.0d0) then
@@ -114,14 +133,14 @@
     !print *, "r =", theoretical_radius
 
     ! create output file
-    open(20, file="magnet_high.txt", status="replace")
+    open(20, file="filter_high.txt", status="replace")
     !write(20, *) "time(s) x(m) y(m)"
 
     ! save initial position
     write(20, *) time, x(1), x(2)
 
     has_entered_magnet = .false.
-    ! main simulation loop ------------------------------
+    ! Magnetic field -------------------------------------
     do i = 1, steps
         ! distance from the centre of curvature
         radius = sqrt(x(1)**2 + x(2)**2)
@@ -176,6 +195,46 @@
             exit
         end if
     end do
+
+
+    ! Electric field -------------------------------------
+    do i = 1, steps
+        radius = sqrt(x(1)**2 + x(2)**2)
+        theta = atan2(x(2), x(1))
+
+        ! check if particle is inside the filter's walls
+        if (radius < filter_inner_wall .or. radius > filter_outer_wall) then
+            print *, "Particle hit filter's wall"
+            exit
+        end if
+    
+        ! electric field points towards the centre
+        E(1) = -E_magnitude * x(1) / radius
+        E(2) = -E_magnitude * x(2) / radius
+
+        ! no magnetic field in the filter
+        B_used = 0.0d0
+
+        ! Lorentz acceleration
+        a(1) = charge / mass * E(1)
+        a(2) = charge / mass * E(2)
+
+        ! Euler integration
+        v = v + a*dt
+        x = x + v*dt
+        time = time + dt
+
+        write(20, *) time, x(1), x(2)
+
+        ! check if particle has reached exit angle
+        theta = atan2(x(2), x(1))
+
+        if (theta <= exit_angle) then
+            print *, "Particle reached the filter exit"
+            exit
+        end if
+    end do
+
     close(20)
 
     ! finish simulation
