@@ -22,6 +22,9 @@ theta = np.linspace(0, np.pi / 2, 200)
 for r in [1.45, 1.55]:
     ax.plot(r*np.cos(theta), r*np.sin(theta), "k--")
 
+# Magnet walls along x=0
+ax.plot([0, 0], [1.45, 1.55], "k--")
+
 ax.set_xlabel("x (m)")
 ax.set_ylabel("y (m)")
 ax.set_title("Magnetic field test")
