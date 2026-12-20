@@ -29,6 +29,8 @@
     real(8) :: theta
     real(8) :: entry_angle, exit_angle
 
+    integer :: io_status
+
     ! particle variables
     real(8) :: mass, charge
     real(8) :: kinetic_energy
@@ -51,8 +53,21 @@
     ! Read input file 
     namelist /settings/ mass_number, charge_number, kinetic_energy_MeV, x0, y0, vx0, vy0, Ex, Ey, Bz, dt, steps, calculate_velocity
     
-    open(10, file="input.txt", status="old", action="read")
-    read(10, nml=settings, iostat=i)
+    open(10, file="input.txt", status="old", action="read", iostat=io_status)
+
+    if (io_status /= 0) then
+        print *, "Error opening input.txt"
+        stop
+    end if
+
+    read(10, nml=settings, iostat=io_status)
+
+    !if (io_status /= 0) then
+        !print *, "Error reading input.txt"
+        !close(10)
+        !stop
+    !end if
+
     close(10)
 
     ! Convert values to SI
@@ -74,7 +89,7 @@
 
         filter_radius = 1.2d0
         E_magnitude = mass * v_initial**2 / (abs(charge)* filter_radius)
-        E_magnitude = 1.2d0 * E_magnitude
+        ! E_magnitude = xd0 * E_magnitude  ! change x to 1.2 if too high and 0.8 if too low
         print *, "Required filter E =", E_magnitude, "V/m"
 
     end if
@@ -109,15 +124,39 @@
     end if
     
     if (dt <= 0.0d0 .or. steps <= 0) then
-        print *, "settings error"
+        print *, "invalid timestep or number of steps"
+        stop
+    end if
+
+    if (mass_number <= 0.0d0) then
+        print *, "error: negative mass number"
+        stop
+    end if
+
+    if (charge_number == 0.0d0) then
+        print *, "error: charge number cannot be zero"
+        stop
+    end if
+
+    if (kinetic_energy_MeV <= 0.0d0) then
+        print *, "error: kinetic energy negative"
         stop
     end if
 
     ! calculate theoretical radius
-    theoretical_radius = 0.0d0
-    if (abs(B) > 0.0d0 .and. abs(charge) > 0.0d0) then
-        theoretical_radius = mass * sqrt(v(1)**2 + v(2)**2) / (abs(charge) * abs(B))
-    end if
+    !theoretical_radius = 0.0d0
+    !if (abs(B) > 0.0d0 .and. abs(charge) > 0.0d0) then
+        !theoretical_radius = mass * sqrt(v(1)**2 + v(2)**2) / (abs(charge) * abs(B))
+    !end if
+
+    ! expected magnetic radius
+    print *, "Expected magnetic radius for different masses"
+        do i = 10, 18, 1
+            mass = dble(i) * atomic_mass
+
+            theoretical_radius = sqrt(2.0d0 * mass * kinetic_energy / (abs(charge) * abs(B)))
+            print *, "mass number =", i, ", ", "radius:", theoretical_radius
+        end do
 
     ! print used parameters (to check)
     !print *, "A =", mass_number
@@ -133,7 +172,7 @@
     !print *, "r =", theoretical_radius
 
     ! create output file
-    open(20, file="filter_high.txt", status="replace")
+    open(20, file="output.txt", status="replace")
     !write(20, *) "time(s) x(m) y(m)"
 
     ! save initial position
@@ -242,7 +281,6 @@
     print *, "Number of steps: ", steps
     print *, "Final position: ", x
     print *, "Final velocity: ", v
-
 
 contains
 
